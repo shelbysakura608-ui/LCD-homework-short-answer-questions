@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>液晶显示原理与应用 - 简答题背诵库</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+            background-color: #f0fdf4; /* Green-50 */
+            background-image: radial-gradient(#dcfce7 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        .slide-up {
+            animation: slideUp 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* MathJax adjustment */
+        mjx-container {
+            display: inline-block !important;
+            margin: 0 !important;
+            vertical-align: middle;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 text-slate-800">
+
+    <!-- App Container -->
+    <div id="app" class="w-full max-w-3xl bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl overflow-hidden min-h-[600px] flex flex-col relative border border-white/50">
+        
+        <!-- Header -->
+        <header id="header" class="bg-gradient-to-r from-emerald-600 to-teal-500 text-white p-5 text-center shadow-md z-10 relative overflow-hidden">
+            <div class="absolute inset-0 bg-white/10 opacity-20 pattern-grid-lg"></div>
+            <h1 class="text-2xl font-bold tracking-wide relative z-10">液晶显示原理与应用</h1>
+            <p id="sub-title" class="text-sm opacity-90 mt-1 relative z-10 font-light">简答题智能背诵系统</p>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow p-4 md:p-8 flex flex-col relative overflow-y-auto" id="main-content">
+            <!-- Content injected via JS -->
+        </main>
+
+        <!-- Footer / Progress Bar -->
+        <footer id="footer-bar" class="bg-white p-4 border-t border-slate-100 hidden">
+            <div class="flex justify-between items-center text-sm text-slate-500 mb-2 font-medium">
+                <span id="progress-text">进度: 1/10</span>
+                <span id="mode-text" class="text-emerald-600 font-bold">综合模式</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                <div id="progress-bar" class="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-500 ease-out shadow-[0_0_10px_rgba(16,185,129,0.5)]" style="width: 0%"></div>
+            </div>
+        </footer>
+
+        <!-- Custom Confirmation Modal -->
+        <div id="exit-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 transition-opacity duration-200">
+            <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full transform transition-all scale-100 border border-white/50 animate-[fadeIn_0.2s_ease-out]">
+                <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mb-4 text-amber-600 mx-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800 text-center mb-2">中断背诵？</h3>
+                <p class="text-slate-500 text-center mb-6 text-sm">当前的背诵进度将不会被保存。确定要返回主菜单吗？</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="closeExitModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold transition-colors text-sm">
+                        取消
+                    </button>
+                    <button onclick="confirmExitAction()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-200 font-bold transition-transform active:scale-95 text-sm">
+                        确定离开
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Data and Logic -->
+    <script>
+        // --- 简答题数据源 ---
+        const rawData = {
+            set1: [
+                { q: "为什么 TN-LCD 采用 \\(\\Delta\\epsilon > 0\\) 的正性液晶?", a: "TN-LCD 在两片基板上的相对电极间施加电场，电场方向垂直于基板表面。而 TN-LCD 零电场时的指向矢平行于基板表面，采用正性液晶，液晶指向矢在外电场作用下趋向于平行于外电场方向排列，指向矢转向垂直于基板表面排列，形成电光效应。" },
+                { q: "为什么 MVA-LCD 采用 \\(\\Delta\\epsilon < 0\\) 的负性液晶?", a: "MVA-LCD 在两片基板上的相对电极间施加电场，电场方向垂直于基板表面。而 MVA-LCD 零电场时的指向矢垂直于基板表面，采用负性液晶，液晶指向矢在外电场作用下趋向于垂直于外电场方向排列，转向平行于基板表面排列，形成电光效应。" },
+                { q: "为什么 IPS-LCD 采用 \\(\\Delta\\epsilon > 0\\) 的正性液晶?", a: "IPS-LCD 在一片基板上的梳状电极间施加电场，形成平行于基板表面的电场。而 IPS-LCD 零电场时的指向矢平行于基板表面，并与电场方向的夹角接近于90度。采用正性液晶，液晶指向矢在外电场作用下趋向于平行于外电场方向排列，指向矢在水平面内转动，形成电光效应。" },
+                { q: "简述 \\(\\Delta\\epsilon>0\\) 的液晶与 \\(\\Delta\\epsilon<0\\) 的液晶在外电场中的差异。", a: "\\(\\Delta\\epsilon>0\\) 又称为正性液晶，在外电场作用下，液晶分子的长轴方向与外电场平行时体系的能量最小；\\(\\Delta\\epsilon<0\\) 又称为负性液晶，在外电场作用下，液晶分子长轴方向与外电场垂直时体系的能量最小。" },
+                { q: "什么是液晶的电光效应?", a: "液晶的电光效应是指液晶在外电场下分子的排列状态发生变化，引起液晶屏的光学性质发生变化的一种电光调制效应。" },
+                { q: "液晶显示器的高、低温极限温度分别称为什么?", a: "低温极限温度称为熔点，高温极限温度称为清亮点。" }
+            ],
+            set2: [
+                { q: "简述 TN-LCD 的阈值电压、第一极小值的 \\(\\Delta nd\\)、上升时间、下降时间。", a: "<ul class='list-disc pl-5 space-y-2'><li><strong>阈值电压 \\(V_{th}\\):</strong> $$V_{th}=\\pi\\sqrt{\\frac{K_{11}+(K_{33}-2K_{22})/4}{\\Delta\\epsilon~\\epsilon_{0}}}$$</li><li><strong>第一极小值 \\(\\Delta nd\\):</strong> $$\\Delta nd=\\frac{\\sqrt{3}}{2}\\lambda$$</li><li><strong>上升时间 \\(\\tau_{on}\\):</strong> $$\\tau_{on}=\\frac{\\gamma_{1}d^{2}}{\\epsilon_{0}\\Delta\\epsilon(V^{2}-{V_{th}}^{2})}$$</li><li><strong>下降时间 \\(\\tau_{off}\\):</strong> $$\\tau_{off}=\\frac{\\gamma_{1}d^{2}}{\\pi^{2}K_{eff}}$$ 其中 \\(K_{eff}=K_{11}+(K_{33}-2K_{22})/4\\)</li></ul>" },
+                { q: "简述 IPS-LCD 的阈值电压、\\(\\Delta nd\\) 条件、上升时间、下降时间。", a: "<ul class='list-disc pl-5 space-y-2'><li><strong>阈值电压 \\(V_{th}\\):</strong> $$V_{th}=\\pi\\frac{l}{d}\\sqrt{\\frac{K_{22}}{\\Delta\\epsilon\\epsilon_{0}}}$$ <span class='text-sm text-gray-500'>(l 是电极间距)</span></li><li><strong>\\(\\Delta nd\\) 条件:</strong> $$\\Delta nd=\\frac{1}{2}\\lambda$$</li><li><strong>上升时间 \\(\\tau_{on}\\):</strong> $$\\tau_{on}=\\frac{\\gamma_{1}d^{2}}{\\epsilon_{0}\\Delta\\epsilon(V^{2}-{V_{th}}^{2})}$$</li><li><strong>下降时间 \\(\\tau_{off}\\):</strong> $$\\tau_{off}=\\frac{\\gamma_{1}d^{2}}{\\pi^{2}K_{22}}$$</li></ul>" },
+                { q: "简述 MVA-LCD 的阈值电压、\\(\\Delta nd\\) 条件、上升时间、下降时间。", a: "<ul class='list-disc pl-5 space-y-2'><li><strong>阈值电压 \\(V_{th}\\):</strong> $$V_{th}=\\pi\\sqrt{\\frac{K_{33}}{|\\Delta\\epsilon|\\epsilon_{0}}}$$</li><li><strong>\\(\\Delta nd\\) 条件:</strong> $$\\Delta nd=\\frac{1}{2}\\lambda$$</li><li><strong>上升时间 \\(\\tau_{on}\\):</strong> $$\\tau_{on}=\\frac{\\gamma_{1}d^{2}}{\\epsilon_{0}|\\Delta\\epsilon|(V^{2}-{V_{th}}^{2})}$$</li><li><strong>下降时间 \\(\\tau_{off}\\):</strong> $$\\tau_{off}=\\frac{\\gamma_{1}d^{2}}{\\pi^{2}K_{33}}$$</li></ul>" },
+                { q: "为什么彩色 TFT-LCD 的透过率只有不到 10%?", a: "因为光线经过多个组件会有损耗：偏振片透过率小于 50%，彩膜(Color Filter)透过率约 27%，开口率(Aperture Ratio)约 80%，玻璃和液晶合计透过率约 90%。<br>计算总透过率：$$0.5 \\times 0.27 \\times 0.8 \\times 0.9 \\approx 0.097$$ 所以透过率小于 10%，一般在 6% 左右。" },
+                { q: "什么是液晶显示器的视角特性?", a: "液晶显示器的视角是指达到规定对比度（一般取 10）条件下，液晶显示器的最大观看角度。超出该视角范围，液晶显示器的对比度会小于规定值。液晶显示器的视角随极角和方位角不同而不同。" }
+            ],
+            set3: [
+                { q: "简述光控取向的原理。", a: "光控取向是利用线偏振的紫外光（LPUV）照射涂有光敏取向材料（如含偶氮苯基团的聚合物）的基板表面。光敏分子发生各向异性的光化学反应（如光异构化、光交联或光降解），导致分子主要沿垂直于（或平行于）紫外光偏振方向排列，进而诱导液晶分子沿该特定方向取向。" },
+                { q: "简述摩擦取向的原理。", a: "摩擦取向是利用包裹着天鹅绒布的滚轮在涂有聚酰亚胺（PI）薄膜的基板表面进行同方向的高速摩擦。摩擦作用使PI表面的高分子链沿摩擦方向发生拉伸取向，并形成微细沟槽。液晶分子由于分子间作用力和微沟槽的弹性能效应，会沿摩擦方向排列。" },
+                { q: "ODF 是什么工艺？有什么优点？", a: "ODF（One Drop Fill，液晶滴下工艺）是在真空中将液晶直接滴在阵列基板上，然后将彩色滤光片基板与阵列基板对位贴合，最后进行紫外固化密封的工艺。<br><br><strong>优点：</strong><br>1. 大大缩短了生产时间（省去了耗时的真空灌注过程）。<br>2. 减少了液晶材料的浪费。<br>3. 适合大尺寸面板的生产。" },
+                { q: "简述百级净化间的粒子标准要求。", a: "百级净化间（Class 100）是指在每立方英尺的空气中，直径大于或等于 0.5 微米的微尘粒子数量不超过 100 个。这是液晶面板制造前段（Array段）的关键环境要求。" },
+                { q: "简述光刻过程的主要工序。", a: "光刻过程通常包括以下步骤：<br>1. <strong>清洗</strong>（Cleaning）：清洗基板。<br>2. <strong>涂胶</strong>（Coating）：涂覆光刻胶。<br>3. <strong>前烘</strong>（Pre-bake）：去除溶剂。<br>4. <strong>曝光</strong>（Exposure）：通过掩模版照射紫外光。<br>5. <strong>显影</strong>（Developing）：去除曝光（或未曝光）区域的光刻胶。<br>6. <strong>刻蚀</strong>（Etching）：腐蚀掉未被光刻胶保护的薄膜层。<br>7. <strong>剥离</strong>（Stripping）：去除剩余的光刻胶。" },
+                { q: "简述液晶模组的主要组成部件。", a: "液晶模组（LCM）主要由以下部件组成：<br>1. <strong>液晶面板（Cell）</strong>：包含两片玻璃基板和中间的液晶层。<br>2. <strong>背光模组（Backlight Unit）</strong>：包含光源（LED/CCFL）、导光板、光学膜片（扩散片、增亮片）等。<br>3. <strong>驱动电路</strong>：包含源极/栅极驱动IC（COF/COG）、PCB控制板。<br>4. <strong>结构件</strong>：包含胶框（Mold Frame）、铁框（Bezel/Front Cover）等。" }
+            ],
+            set4: [
+                { q: "为什么 TFT-LCD 比彩色 STN 能实现更高的色彩位数？", a: "TFT-LCD 消除了交叉串扰效应，可以采用电光曲线更平缓的液晶显示模式，可实现的灰度级较多，所以实现的色彩位数更高。而 STN-LCD 电光曲线比较陡峭，可实现的灰度级较少，实现的色彩位数较少。" },
+                { q: "为什么 TFT-LCD 可以避免交叉串扰效应？", a: "TFT-LCD 为每一个像素都制作一个 TFT 晶体管开关。当扫描道某一行的像素时，该行像素的 TFT 导通，外部的驱动信号加载到液晶像素，驱动液晶像素显示相应的灰度。当扫描其他行的像素时，该行 TFT 关断，像素与外电路隔离，不受外电路电压的影响，避免了交叉串扰效应。" },
+                { q: "简述 TFT 驱动的 TN-LCD 响应时间比无源矩阵 TN-LCD 短的原因。", a: "(1) TFT 驱动的 TN-LCD 采用第一极小值条件，盒厚较薄，液晶的响应时间与盒厚平方成反比，所以响应时间短。<br>(2) TFT 驱动消除了交叉串扰效应，不需要一直施加偏压，可以降低下降时间，并且驱动电压可以提高，也能缩短响应时间。" },
+                { q: "为什么液晶显示器需要采用交流驱动？", a: "直流驱动会导致液晶中的离子定向移动，离子使液晶分子发生反应，导致液晶材料劣化。" },
+                { q: "TFT 二阶驱动的栅极驱动有几个电压等级？消除 Cgd 寄生电容引致的串扰电压的方法是什么？", a: "<strong>电压等级：</strong>栅极上有两个电压等级，栅极施加正极性高电压，TFT 开通；栅极施加负极性低电压，TFT 关断。<br><strong>消除方法：</strong>消除 Cgd 串扰电压需要把 Common 电压向负方向调整，调整量对应串扰电压的数值。" },
+                { q: "简述过驱动技术的原理，过驱动可改善液晶显示器什么性能？", a: "<strong>原理：</strong>上升过程中，过驱动技术采用施加高于目标灰度的驱动电压，缩短上升时间；下降过程中，施加低于目标灰度的驱动电压，缩短下降时间。<br><strong>改善性能：</strong>可改善灰度到灰度间的响应时间，改善液晶显示器响应时间长的缺点。" },
+                { q: "为什么 TFT-LCD 在每个像素电极上要并联一个存储电容？存储电容常用那两种实现方式？", a: "<strong>原因：</strong>因为液晶材料存在微弱的漏电，像素电容上的电压在 TFT 关断期间会下降，显示会出现闪烁。为像素并联一远大于像素电容的存储电容，将会抵消液晶漏电导致的电压下降。<br><strong>方式：</strong>有存储 C 在 COMMON (Cs on Common) 和 Cs 在 Gate (Cs on Gate) 两种方式。" }
+            ],
+            set5: [
+                { q: "简述量子点背光源的原理。", a: "量子点背光源在背光灯和液晶屏之间放置量子点发光材料。量子点吸收背光灯的蓝光，发射窄光谱的绿光和红光，与背光灯的蓝光合成白光。<br><br><strong>特点：</strong><br>1. 具有亮度高、效率高、色域宽、寿命长、成本低于 OLED 的优点。<br>2. <strong>双色量子点：</strong>吸收蓝光，发出红、绿光。<br>3. <strong>三色量子点：</strong>吸收蓝紫色光，发出蓝、绿、红光。" },
+                { q: "4K 显示的行列各为多少？有什么优点？", a: "<strong>分辨率：</strong> 2160 (行) × 3840 (列)。<br><br><strong>优点：</strong><br>1. 高分辨率<br>2. 细腻的色彩表现<br>3. 更好的观影体验<br>4. 适应未来需求" },
+                { q: "8K 显示的行列各为多少？有什么优点？", a: "<strong>分辨率：</strong> 4320 (行) × 7680 (列)。<br><br><strong>优点：</strong><br>1. 极高的分辨率<br>2. 丰富的色彩表现<br>3. 流畅的动态表现<br>4. 兼容性强（8K 显示向下兼容 4K、1080p 等分辨率的内容）" },
+                { q: "什么 LCD 可被称为视网膜屏？", a: "分辨率大于 <strong>300 PPI</strong> (Pixels Per Inch) 的屏可称为视网膜屏。" }
+            ]
+        };
+
+        // --- 状态管理 ---
+        let currentData = [];
+        let currentIndex = 0;
+        let currentModeTitle = "";
+
+        // --- DOM 元素 ---
+        const mainContent = document.getElementById('main-content');
+        const subTitle = document.getElementById('sub-title');
+        const footerBar = document.getElementById('footer-bar');
+        const progressText = document.getElementById('progress-text');
+        const modeText = document.getElementById('mode-text');
+        const progressBar = document.getElementById('progress-bar');
+        const exitModal = document.getElementById('exit-modal');
+
+        // --- 算法 ---
+        function shuffle(array) {
+            let m = array.length, t, i;
+            // 复制一份数据，避免修改原数据
+            const cloned = [...array];
+            while (m) {
+                i = Math.floor(Math.random() * m--);
+                t = cloned[m];
+                cloned[m] = cloned[i];
+                cloned[i] = t;
+            }
+            return cloned;
+        }
+
+        // --- Modal ---
+        function showExitModal() { exitModal.classList.remove('hidden'); }
+        function closeExitModal() { exitModal.classList.add('hidden'); }
+        function confirmExitAction() {
+            closeExitModal();
+            renderMenu();
+        }
+
+        // --- 渲染 ---
+
+        // 1. 菜单
+        function renderMenu() {
+            footerBar.classList.add('hidden');
+            subTitle.textContent = "请选择背诵模式";
+            
+            const counts = {
+                set1: rawData.set1.length,
+                set2: rawData.set2.length,
+                set3: rawData.set3.length,
+                set4: rawData.set4.length,
+                set5: rawData.set5.length,
+                total: rawData.set1.length + rawData.set2.length + rawData.set3.length + rawData.set4.length + rawData.set5.length
+            };
+
+            mainContent.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl mx-auto fade-in">
+                    <!-- 综合背诵卡片 -->
+                    <div class="md:col-span-2 bg-gradient-to-br from-emerald-600 to-teal-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1 cursor-pointer group relative overflow-hidden" onclick="startQuiz('all')">
+                        <div class="absolute right-0 top-0 w-32 h-32 bg-white opacity-10 rounded-full transform translate-x-10 -translate-y-10 group-hover:scale-110 transition-transform"></div>
+                        <div class="flex items-center justify-between relative z-10">
+                            <div>
+                                <h3 class="text-2xl font-bold mb-1">🔥 综合背诵挑战</h3>
+                                <p class="text-emerald-100 text-sm">全库混合 • 随机顺序 • 模拟考试</p>
+                            </div>
+                            <div class="text-4xl font-black opacity-30 group-hover:opacity-100 transition-opacity">${counts.total}<span class="text-lg font-normal">题</span></div>
+                        </div>
+                        <div class="mt-4 inline-block bg-white/20 px-3 py-1 rounded text-xs backdrop-blur-sm">高效记忆</div>
+                    </div>
+
+                    <!-- 分章节练习 -->
+                    ${renderMenuCard('set1', '第一部分：基础概念', counts.set1, 'bg-cyan-50 border-cyan-100 text-cyan-800 hover:border-cyan-300')}
+                    ${renderMenuCard('set2', '第二部分：显示模式', counts.set2, 'bg-sky-50 border-sky-100 text-sky-800 hover:border-sky-300')}
+                    ${renderMenuCard('set3', '第三部分：制造工艺', counts.set3, 'bg-indigo-50 border-indigo-100 text-indigo-800 hover:border-indigo-300')}
+                    ${renderMenuCard('set4', '第四部分：驱动原理', counts.set4, 'bg-violet-50 border-violet-100 text-violet-800 hover:border-violet-300')}
+                    ${renderMenuCard('set5', '第五部分：前沿技术', counts.set5, 'bg-fuchsia-50 border-fuchsia-100 text-fuchsia-800 hover:border-fuchsia-300')}
+                </div>
+                
+                 <div class="text-center mt-8 text-slate-400 text-xs">
+                    <p>提示：点击卡片即开始，建议大声朗读答案以加强记忆</p>
+                </div>
+            `;
+        }
+
+        function renderMenuCard(key, title, count, colorClasses) {
+            return `
+                <div onclick="startQuiz('${key}')" class="${colorClasses} border rounded-xl p-5 shadow-sm hover:shadow-md transition-all cursor-pointer flex justify-between items-center group">
+                    <div>
+                        <h4 class="font-bold text-lg group-hover:translate-x-1 transition-transform">${title}</h4>
+                        <p class="text-xs opacity-70 mt-1">专项背诵</p>
+                    </div>
+                    <div class="bg-white/60 w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-sm group-hover:scale-110 transition-transform">
+                        ${count}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 2. 启动逻辑
+        function startQuiz(mode) {
+            currentIndex = 0;
+            let rawSource = [];
+
+            const titles = {
+                'set1': '基础概念专项',
+                'set2': '显示模式专项',
+                'set3': '制造工艺专项',
+                'set4': '驱动原理专项',
+                'set5': '前沿技术专项',
+                'all': '综合背诵模式'
+            };
+
+            if (mode === 'all') {
+                rawSource = [
+                    ...rawData.set1, ...rawData.set2, 
+                    ...rawData.set3, ...rawData.set4, ...rawData.set5
+                ];
+            } else {
+                rawSource = rawData[mode];
+            }
+
+            currentModeTitle = titles[mode];
+            subTitle.textContent = currentModeTitle;
+            modeText.textContent = currentModeTitle;
+
+            // 随机打乱题目顺序
+            currentData = shuffle(rawSource);
+            
+            footerBar.classList.remove('hidden');
+            updateFooter(0);
+            renderQuestion();
+        }
+
+        // 3. 渲染题目
+        function renderQuestion() {
+            if (currentIndex >= currentData.length) {
+                renderResults();
+                return;
+            }
+
+            const data = currentData[currentIndex];
+            updateFooter(currentIndex);
+
+            mainContent.innerHTML = `
+                <div class="w-full max-w-2xl mx-auto h-full flex flex-col slide-up">
+                    <div class="flex-grow">
+                        <div class="mb-6 flex justify-between items-start">
+                             <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full tracking-wide uppercase">Question ${currentIndex + 1}</span>
+                        </div>
+                       
+                        <h3 class="text-xl md:text-2xl font-bold text-slate-800 leading-normal mb-8">${data.q}</h3>
+                        
+                        <!-- 答案区域 (初始隐藏) -->
+                        <div id="answer-reveal" class="hidden transform transition-all duration-300 origin-top">
+                            <div class="bg-emerald-50 border-l-4 border-emerald-500 p-6 rounded-r-lg shadow-sm">
+                                <h4 class="text-xs font-bold text-emerald-600 uppercase mb-3 tracking-wider flex items-center">
+                                    <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
+                                    参考答案
+                                </h4>
+                                <div class="text-slate-700 leading-relaxed text-base">
+                                    ${data.a}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 底部控制栏 -->
+                    <div class="mt-8 pt-6 border-t border-slate-100 flex flex-col items-center gap-4 w-full">
+                         <!-- 查看答案按钮 -->
+                         <button id="show-ans-btn" onclick="showSAAnswer()" class="w-full max-w-sm bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold py-3.5 rounded-xl transition-colors shadow-sm flex items-center justify-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                            查看答案
+                         </button>
+                         
+                         <!-- 导航按钮 (显示答案后出现) -->
+                         <div id="nav-btns" class="hidden w-full flex justify-between items-center max-w-sm animate-[fadeIn_0.3s_ease-out]">
+                             <button onclick="showExitModal()" class="text-slate-400 hover:text-slate-600 text-sm px-3 py-2 rounded hover:bg-slate-50 transition-colors">退出背诵</button>
+                             <button onclick="nextQuestion()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-emerald-200 transition-all active:scale-95 flex items-center">
+                                ${currentIndex === currentData.length - 1 ? '完成' : '下一题'}
+                                <svg class="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                             </button>
+                         </div>
+                    </div>
+                </div>
+            `;
+            
+            // 确保 MathJax 渲染新内容
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+        }
+
+        function showSAAnswer() {
+            document.getElementById('answer-reveal').classList.remove('hidden');
+            document.getElementById('show-ans-btn').classList.add('hidden');
+            document.getElementById('nav-btns').classList.remove('hidden');
+            document.getElementById('nav-btns').classList.add('flex');
+            
+            if (window.MathJax) MathJax.typesetPromise();
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            renderQuestion();
+        }
+
+        function updateFooter(doneCount) {
+            const total = currentData.length;
+            const percentage = (doneCount / total) * 100;
+            progressText.innerText = `进度: ${doneCount} / ${total}`;
+            progressBar.style.width = `${percentage}%`;
+        }
+
+        // 4. 结算
+        function renderResults() {
+            footerBar.classList.add('hidden');
+            
+            mainContent.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full text-center fade-in py-10">
+                    <div class="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center text-4xl mb-6 text-emerald-600 shadow-sm animate-bounce">
+                        ✓
+                    </div>
+                    <h2 class="text-3xl font-bold text-slate-800 mb-2">背诵完成！</h2>
+                    <p class="text-slate-500 mb-8 max-w-xs mx-auto">你已经完成了 <span class="text-emerald-600 font-bold">${currentModeTitle}</span> 的所有题目。</p>
+                    
+                    <div class="grid grid-cols-2 gap-4 w-full max-w-sm mb-8">
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <div class="text-slate-400 text-xs font-bold uppercase mb-1">已复习</div>
+                            <div class="text-2xl font-bold text-slate-800">${currentData.length} 题</div>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <div class="text-slate-400 text-xs font-bold uppercase mb-1">模式</div>
+                            <div class="text-lg font-bold text-slate-800 truncate">${currentModeTitle.replace('专项','')}</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-4 w-full max-w-xs">
+                        <button onclick="renderMenu()" class="w-full px-6 py-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold transition-colors">
+                            返回主页
+                        </button>
+                        <button onclick="startQuiz('${Object.keys(rawData).find(k => rawData[k] === currentData) || 'all'}')" class="w-full px-6 py-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-200 font-bold transition-transform active:scale-95">
+                            再背一遍
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 初始化
+        renderMenu();
+
+    </script>
+</body>
+</html>
